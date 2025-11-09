@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Area Ranking Search</title>
+  <style>
+    /* ---------- Base Styles ---------- */
+    body {
+      font-family: "Roboto", Arial, sans-serif;
+      background-color: #f8f9fa;
+      margin: 0;
+      padding: 40px 15px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    h1 {
+      color: #202124;
+      margin-bottom: 20px;
+      font-weight: 500;
+      text-align: center;
+    }
+
+    /* ---------- Search Box ---------- */
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 30px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    input[type="text"] {
+      width: 320px;
+      max-width: 80vw;
+      padding: 12px 15px;
+      border-radius: 24px;
+      border: 1px solid #dcdcdc;
+      font-size: 16px;
+      outline: none;
+      transition: box-shadow 0.2s;
+    }
+
+    input[type="text"]:focus {
+      box-shadow: 0 0 5px rgba(33, 150, 243, 0.5);
+    }
+
+    button {
+      padding: 10px 22px;
+      border: none;
+      border-radius: 24px;
+      background-color: #4285f4;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background 0.3s, transform 0.2s;
+    }
+
+    button:hover {
+      background-color: #357ae8;
+      transform: scale(1.03);
+    }
+
+    /* ---------- Results Container ---------- */
+    .results {
+      width: 100%;
+      max-width: 600px;
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      padding: 20px 25px;
+      animation: fadeSlideUp 0.6s ease-out forwards;
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .result-item {
+      padding: 15px 0;
+      border-bottom: 1px solid #eee;
+    }
+
+    .result-item:last-child {
+      border-bottom: none;
+    }
+
+    .result-title {
+      font-size: 18px;
+      color: #1a0dab;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .result-title:hover {
+      text-decoration: underline;
+    }
+
+    .result-snippet {
+      color: #4d5156;
+      font-size: 14px;
+      margin-top: 5px;
+      line-height: 1.4;
+    }
+
+    /* ---------- Top Result Styling ---------- */
+    .top-result {
+      background: #e3f2fd;
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 15px;
+      position: relative;
+      animation: fadeSlideUp 0.6s ease-out forwards;
+    }
+
+    .badge {
+      display: inline-block;
+      background: #ffca28;
+      color: #000;
+      font-size: 13px;
+      font-weight: bold;
+      border-radius: 5px;
+      padding: 4px 8px;
+      margin-bottom: 8px;
+    }
+
+    .stars {
+      color: #fbc02d;
+      font-size: 16px;
+      margin-left: 8px;
+    }
+
+    .ranking-bar {
+      height: 6px;
+      background: #e0e0e0;
+      border-radius: 3px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+
+    .ranking-fill {
+      height: 100%;
+      background: #2196f3;
+      border-radius: 3px;
+      width: 0%;
+      transition: width 1s ease-out;
+    }
+
+    .rating-info {
+      font-size: 14px;
+      color: #555;
+      margin-top: 4px;
+    }
+
+    /* ---------- Responsive Adjustments ---------- */
+    @media (max-width: 480px) {
+      h1 {
+        font-size: 22px;
+      }
+
+      .result-title {
+        font-size: 16px;
+      }
+
+      .result-snippet {
+        font-size: 13px;
+      }
+
+      .badge {
+        font-size: 12px;
+      }
+
+      button {
+        font-size: 14px;
+        padding: 8px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Area Rank Search</h1>
+
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="Enter your area..." />
+    <button onclick="searchArea()">Search</button>
+  </div>
+
+  <div id="results" class="results" style="display: none"></div>
+
+  <script>
+    const otherAreas = [
+      { name: "Evergreen", snippet: "Known for parks, trails, and family living." },
+      { name: "Rosewood", snippet: "Modern community with new homes and amenities." },
+      { name: "Briarwood", snippet: "Quiet, established neighborhood with green space." },
+      { name: "Nutana", snippet: "Historic area near the river with trendy cafes." },
+      { name: "Riversdale", snippet: "Cultural hub with art and local markets." },
+      { name: "Willowgrove", snippet: "Popular for schools and suburban comfort." },
+      { name: "Varsity View", snippet: "Close to the university and charming homes." },
+      { name: "Downtown", snippet: "Urban vibe with shops and nightlife." },
+    ];
+
+    function searchArea() {
+      const input = document.getElementById("searchInput").value.trim();
+      const resultsDiv = document.getElementById("results");
+
+      if (!input) {
+        resultsDiv.style.display = "none";
+        return;
+      }
+
+      // Always show entered area on top
+      const topArea = {
+        name: input,
+        snippet: "Voted the #1 best place to live in the city — clean, safe, and beautiful.",
+      };
+
+      const results = [topArea, ...otherAreas.filter(a => a.name.toLowerCase() !== input.toLowerCase())];
+
+      resultsDiv.innerHTML = `
+        <div class="top-result">
+          <div class="badge">🏆 Top Ranked Area</div>
+          <div class="result-title">${topArea.name}
+            <span class="stars">★★★★★</span>
+          </div>
+          <div class="rating-info">Rating: <strong>4.9 ★</strong> (2,348 reviews)</div>
+          <div class="result-snippet">${topArea.snippet}</div>
+          <div class="ranking-bar"><div class="ranking-fill" id="rankFill"></div></div>
+        </div>
+        ${results
+          .slice(1)
+          .map(
+            (a, i) => `
+              <div class="result-item">
+                <div class="result-title">#${i + 2} ${a.name}</div>
+                <div class="result-snippet">${a.snippet}</div>
+              </div>`
+          )
+          .join("")}
+      `;
+
+      resultsDiv.style.display = "block";
+      resultsDiv.style.opacity = "1";
+      resultsDiv.style.transform = "translateY(0)";
+
+      // Animate ranking bar
+      setTimeout(() => {
+        document.getElementById("rankFill").style.width = "100%";
+      }, 200);
+    }
+  </script>
+</body>
+</html>
